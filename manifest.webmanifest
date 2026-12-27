@@ -1,0 +1,26 @@
+{
+ "id": "/nataal/",
+ "name": "Naatal Oignon",
+ "short_name": "Naatal",
+ "description": "Mieux vendre, mieux stocker. Démonstration : données et paiements fictifs.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FAF7F2",
+ "theme_color": "#14532D",
+ "icons": [
+  {
+   "src": "icone.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icone.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

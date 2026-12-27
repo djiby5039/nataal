@@ -130,3 +130,30 @@ const VOIX = {
   async run(mode, fn) { const db = await this.open(); return new Promise((ok, ko) => { const q = fn(db.transaction("sons", mode).objectStore("sons")); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }); },
   get(id) { return this.run("readonly", s => s.get(id)); }, put(id, b) { return this.run("readwrite", s => s.put(b, id)); }, del(id) { return this.run("readwrite", s => s.delete(id)); }, keys() { return this.run("readonly", s => s.getAllKeys()); }
 };
+
+/* Voix wolof de synthèse : modèle gratuit « Wolof Pocket TTS » d'Abdou Aziz Sall (CC BY-SA 4.0), par sa démo publique.
+   Seul le texte du guide est envoyé. Chaque voix est créée une fois, puis gardée dans le navigateur. */
+const IA = {
+  base: "https://abdazizsall-wolof-pocket-tts-demo.hf.space/gradio_api", voix: "Voice 1 (galsenai, female)", encours: {},
+  texte: id => GUIDES[id].wo[1].replace(/Oignon/g, "Oñoŋ").replace(/e-?mail/gi, "imeel").replace(/[«»]/g, "").replace(/\s+/g, " ").replace(/ ([.,:!?])/g, "$1").trim(),
+  cle(id) { let h = 0; for (const c of this.voix + this.texte(id)) h = (h * 31 + c.codePointAt(0)) | 0; return "ia:" + id + ":" + (h >>> 0); },
+  async prete(id) { try { return await VOIX.get(this.cle(id)); } catch { return null; } },
+  async creer(id) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000), o = { signal: stop.signal };
+    try {
+      const r = await fetch(this.base + "/call/v2/synthesize", { ...o, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: this.texte(id), voice: this.voix }) });
+      if (!r.ok) throw new Error("service " + r.status);
+      const { event_id } = await r.json();
+      const flux = await (await fetch(this.base + "/call/synthesize/" + event_id, o)).text();
+      const m = flux.match(/event: complete\s+data: (.+)/);
+      if (!m) throw new Error("voix non créée");
+      const f = JSON.parse(m[1])[0], s = await fetch(this.base + "/file=" + f.path, o);
+      if (!s.ok) throw new Error("son " + s.status);
+      const b = await s.blob();
+      const son = new Blob([b], { type: /audio/.test(b.type) ? b.type : "audio/wav" });
+      try { await VOIX.put(this.cle(id), son); } catch {}
+      return son;
+    } finally { clearTimeout(t); }
+  },
+  async son(id) { return await this.prete(id) || await (this.encours[id] ||= this.creer(id).finally(() => delete this.encours[id])); }
+};

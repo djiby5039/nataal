@@ -5,9 +5,10 @@ const OPS = [['wave', 'Wave', '#0b6fa8'], ['om', 'Orange Money', '#a84300'], ['y
 const paie = id => S.pays.find(p => p.id === +id), n4 = p => 'PAY-' + String(p.id).padStart(4, '0');
 const payeDe = (t, ref) => S.pays.find(p => p.t === t && p.ref === ref);
 const du = m => comm(m) - S.pays.filter(p => p.t === 'com' && p.ref === m.id).reduce((t, p) => t + p.mt, 0);
+const FACT = {}, SUITE = {};
 /* ce qu'il y a à payer, ou null si rien n'est dû */
 const facture = (t, id) => {
-  id = +id;
+  id = +id; if (FACT[t]) return FACT[t](id);
   if (t === 'lot') { const l = lot(id); return l && l.st === 'reserve' && l.buyer === ACH ? { t, id, mt: l.sacs * (l.prix + FEE), par: ACH, a: l.prod, tel: '77 000 00 20', ob: 'Achat du lot ' + n3('LOT', l.id), li: [[sx(l.sacs) + ' à ' + fc(l.prix), fc(l.sacs * l.prix)], ['Certification', fc(l.sacs * FEE)]], ret: 'lot-' + id } : null; }
   if (t === 'stock') { const d = dem(id); if (!d || d.st !== 'depose' && d.st !== 'retire' || payeDe('stock', id)) return null; const x = S.tx.find(x => x.dem === id && x.t === 'depot'), m = mag(d.mag), mt = x ? x.mt : d.recu * m.prix; return { t, id, mt, par: d.prod, a: m.nom, tel: S.prof.tel || '77 000 00 01', ob: 'Stockage ' + n3('STK', id), li: [[sx(d.recu) + ' en magasin', fc(mt)]], ret: 'demande-' + id }; }
   const m = mag(id), mt = m ? du(m) : 0; return mt > 0 ? { t, id, mt, par: m.nom, a: 'Naatal Oignon', tel: m.tel, ob: 'Commission de stockage', li: [[nf(mt / COM) + ' sacs à ' + fc(COM), fc(mt)]], ret: 'tableau' } : null;
@@ -22,8 +23,8 @@ const ecranPaie = t => id => {
 };
 Object.assign(V, {
   payerlot: ecranPaie('lot'), payerstock: ecranPaie('stock'), payercom: ecranPaie('com'),
-  recu: id => { const p = paie(id); if (!p) return V.rien(); const bk = p.t === 'lot' ? 'lot-' + p.ref : p.t === 'stock' ? 'demande-' + p.ref : 'paiements'; return `<div class="form">${ret(bk)}<div class="boite recu"><div class="titre"><h1 style="flex:1">${T('Reçu')}</h1><span class="st ok">${ic('check')}${T('Payé')}</span></div><p class="simu">${T('Paiement simulé : aucun argent ne bouge.')}</p><strong>${fc(p.mt)}</strong><dl><div><dt>Référence</dt><dd>${n4(p)}</dd></div><div><dt>Objet</dt><dd>${esc(p.ob)}</dd></div><div><dt>Payé par</dt><dd>${esc(p.par)}</dd></div><div><dt>${T('Payé à')}</dt><dd>${esc(p.a)}</dd></div><div><dt>Service</dt><dd>${opn(p.op)}</dd></div><div><dt>Numéro</dt><dd>${esc(p.tel)}</dd></div><div><dt>Date</dt><dd>${quand(p.d)}</dd></div></dl></div>${ln('paiements', 'Tous mes paiements', 'l', 'recu')}</div>`; },
-  paiements: () => { const r = S.role, moiN = r === 'gerant' ? moi().nom : r === 'achat' ? ACH : S.prof.nom, l = S.pays.filter(p => p.par === moiN || p.a === moiN); return `${ret(START[r] || 'accueil')}<h1>${T('Mes paiements')}</h1>${l.length ? `<div class="grille">${l.map(p => { const e = p.a === moiN; return `<a class="boite" href="#recu-${p.id}" style="color:inherit;text-decoration:none"><div class="titre"><h2 style="flex:1">${e ? '+' : '−'} ${fc(p.mt)}</h2><span class="st ${e ? 'ok' : ''}">${T(e ? 'Reçu' : 'Payé')}</span></div><p>${esc(p.ob)}</p><p>${e ? 'De ' + esc(p.par) : 'À ' + esc(p.a)}</p><small>${opn(p.op)}, ${quand(p.d)}</small></a>`; }).join('')}</div>` : vide('Aucun paiement pour le moment.')}`; }
+  recu: id => { const p = paie(id); if (!p) return V.rien(); const bk = p.t === 'lot' ? 'lot-' + p.ref : p.t === 'stock' ? 'demande-' + p.ref : p.t === 'don' || p.t === 'projet' ? 'projet-' + p.ref : 'paiements'; return `<div class="form">${ret(bk)}<div class="boite recu"><div class="titre"><h1 style="flex:1">${T('Reçu')}</h1><span class="st ok">${ic('check')}${T('Payé')}</span></div><p class="simu">${T('Paiement simulé : aucun argent ne bouge.')}</p><strong>${fc(p.mt)}</strong><dl><div><dt>Référence</dt><dd>${n4(p)}</dd></div><div><dt>Objet</dt><dd>${esc(p.ob)}</dd></div><div><dt>Payé par</dt><dd>${esc(p.par)}</dd></div><div><dt>${T('Payé à')}</dt><dd>${esc(p.a)}</dd></div><div><dt>Service</dt><dd>${opn(p.op)}</dd></div><div><dt>Numéro</dt><dd>${esc(p.tel)}</dd></div><div><dt>Date</dt><dd>${quand(p.d)}</dd></div></dl></div>${ln('paiements', 'Tous mes paiements', 'l', 'recu')}</div>`; },
+  paiements: () => { const r = S.role, moiN = nomMoi(), l = S.pays.filter(p => p.par === moiN || p.a === moiN); return `${ret(START[r] || 'accueil')}<h1>${T('Mes paiements')}</h1>${l.length ? `<div class="grille">${l.map(p => { const e = p.a === moiN; return `<a class="boite" href="#recu-${p.id}" style="color:inherit;text-decoration:none"><div class="titre"><h2 style="flex:1">${e ? '+' : '−'} ${fc(p.mt)}</h2><span class="st ${e ? 'ok' : ''}">${T(e ? 'Reçu' : 'Payé')}</span></div><p>${esc(p.ob)}</p><p>${e ? 'De ' + esc(p.par) : 'À ' + esc(p.a)}</p><small>${opn(p.op)}, ${quand(p.d)}</small></a>`; }).join('')}</div>` : vide('Aucun paiement pour le moment.')}`; }
 });
 const lienRecu = (t, ref) => { const p = payeDe(t, ref); return p ? `<div class="boite vp"><p><b>${t === 'stock' ? 'Stockage payé' : 'Lot payé'} : ${fc(p.mt)}</b> par ${opn(p.op)}.</p>${ln('recu-' + p.id, 'Voir le reçu', 'l', 'recu')}</div>` : ''; };
 const PAY = {
@@ -33,6 +34,7 @@ const PAY = {
     const f = facture(b.t, b.id), p = D('pm'); if (!f || !S.on) return draw();
     const r = { id: S.np++, t: f.t, ref: f.id, par: f.par, a: f.a, mt: f.mt, ob: f.ob, op: p.op, tel: p.tel, d: Date.now() }; S.pays.unshift(r); delete S.dr.pm;
     if (f.t === 'lot') { const l = lot(f.id); change(l, { st: 'vendu', pay: opn(r.op), h: [...l.h, ['vendu', r.d]] }); }
+    if (SUITE[f.t]) { const [b2, s2] = SUITE[f.t](f, r); return fait(`${fc(r.mt)} payés à ${esc(r.a)} par ${opn(r.op)}. Paiement simulé.`, 'recu-' + r.id, b2, s2); }
     fait(`${fc(r.mt)} payés à ${esc(r.a)} par ${opn(r.op)}. Paiement simulé.`, 'recu-' + r.id, f.t === 'lot' ? 'Noter le vérificateur' : f.t === 'stock' ? 'Suite de la démo : voir côté magasin' : '', f.t === 'lot' ? ['lot-' + f.id, 'achat'] : ['paiements', 'gerant', f.t === 'stock' ? dem(f.id).mag : f.id]);
   }
 };

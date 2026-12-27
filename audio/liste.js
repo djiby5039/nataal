@@ -1,3 +1,2 @@
-/* Voix wolof : déposez les fichiers dans audio/wo/ puis écrivez leurs noms ici.
-   Exemple : window.AUDIO_WO = ["accueil.webm", "profils.webm"]; */
-window.AUDIO_WO = [];
+/* Voix wolof rangées dans audio/wo. Fichier écrit automatiquement par outils/voix.mjs. */
+window.AUDIO_WO = ["accueil.3431752855.mp3","profils.4041549207.mp3","connexion.2857261381.mp3","inscription.1101780881.mp3","espace.1505524981.mp3","publier.2401436908.mp3","lot.2486388387.mp3","magasins.1794496224.mp3","stockage.633866133.mp3","operations.523515287.mp3","demande.2392209300.mp3","profil.1196427532.mp3","bienvenue.725756064.mp3","connexionmag.1576659810.mp3","inscriptionmag.2667546608.mp3","tableau.2620984774.mp3","stocks.710357496.mp3","demandes.2052503833.mp3","depot.4225854966.mp3","retrait.3005598005.mp3","transactions.456601730.mp3","monmagasin.3542219782.mp3","reussi.1800206098.mp3","visites.2159804853.mp3","controle.1512262998.mp3","verifies.3872721472.mp3","paiement.1724181628.mp3","marche.2066091337.mp3","projets.1217537141.mp3","projet.363884253.mp3","nouveauprojet.1532638340.mp3"];

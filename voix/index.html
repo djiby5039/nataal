@@ -18,12 +18,15 @@ main{max-width:860px;padding-bottom:60px}li.v{background:#fff;border:1px solid v
 <a class="ret" href="../">Retour à l’application</a>
 <img src="../logo.svg" alt="Naatal Oignon" style="width:200px">
 <h1>Studio de la voix wolof</h1>
-<p>Une personne qui parle bien wolof lit chaque message. La voix est utilisée aussitôt dans l’application, sur cet appareil et dans ce navigateur.</p>
-<div class="boite vp"><p><b>Avant d’enregistrer :</b> le texte wolof est un brouillon. Corrigez-le à l’oral si une phrase sonne mal. Parlez lentement, dans une pièce calme.</p></div>
+<p>L’application parle wolof grâce à une voix de synthèse gratuite. Préparez les voix avant une présentation : elles seront gardées dans ce navigateur.</p>
+<button class="b" id="prep">Préparer toutes les voix</button><p id="av" role="status"></p>
+<p>Pour une vraie voix, une personne qui parle bien wolof peut enregistrer chaque message. Son enregistrement remplace la voix de synthèse.</p>
+<div class="boite vp"><p><b>Avant d’enregistrer :</b> le texte wolof est un brouillon à faire relire. Corrigez-le à l’oral si une phrase sonne mal. Parlez lentement, dans une pièce calme.</p></div>
 <h2 id="n" aria-live="polite"></h2>
 <p class="err" id="err" role="alert"></p>
 <ul id="liste"></ul>
-<section class="boite"><h2>Pour que tout le monde entende la voix</h2><ol style="list-style:decimal;padding-left:22px;display:grid;gap:6px"><li>Téléchargez les enregistrements.</li><li>Dans le dépôt GitHub, déposez-les dans le dossier <b>audio/wo</b>.</li><li>Remplacez le contenu de <b>audio/liste.js</b> par le texte ci-dessous.</li></ol><button class="b" id="tout">Télécharger les enregistrements</button><label for="code">Contenu de audio/liste.js</label><textarea id="code" readonly></textarea></section>
+<section class="boite"><h2>Pour que tout le monde entende la voix</h2><ol style="list-style:decimal;padding-left:22px;display:grid;gap:6px"><li>Téléchargez les voix.</li><li>Dans le dépôt GitHub, déposez-les dans le dossier <b>audio/wo</b>.</li><li>Remplacez le contenu de <b>audio/liste.js</b> par le texte ci-dessous.</li></ol><button class="b" id="tout">Télécharger les voix</button><label for="code">Contenu de audio/liste.js</label><textarea id="code" readonly></textarea></section>
+<p class="mute">Voix de synthèse : <a href="https://huggingface.co/abdazizsall/wolof-pocket-tts">Wolof Pocket TTS</a>, d’Abdou Aziz Sall, licence CC BY-SA 4.0.</p>
 </main>
 <script src="../guides.js"></script>
 <script>
@@ -33,12 +36,15 @@ const IDS=Object.keys(GUIDES);let rec=null,cur=null,son=null;
 const ext=b=>/mp4|m4a|aac/.test(b.type)?'m4a':/mpeg|mp3/.test(b.type)?'mp3':/ogg/.test(b.type)?'ogg':/wav/.test(b.type)?'wav':'webm';
 $('liste').innerHTML=IDS.map(id=>`<li class="v"><h3>${NOMS[id]||id}</h3><p class="wo" lang="wo">${GUIDES[id].wo[1]}</p><p class="mute">${GUIDES[id].fr[1]}</p><div class="ac3"><button class="r" data-r="${id}">Enregistrer</button><button data-l="${id}" hidden>Écouter</button><button data-x="${id}" hidden>Supprimer</button><label>Choisir un fichier<input type="file" accept="audio/*" data-f="${id}" style="position:absolute;opacity:0;width:1px"></label></div></li>`).join('');
 async function maj(){let k=[];try{k=await VOIX.keys()}catch{$('err').textContent='Ce navigateur ne garde pas les enregistrements. Ouvrez la page dans Chrome, hors navigation privée.'}
- const f=[];for(const id of IDS){const ok=k.includes(id);document.querySelector(`[data-l=${id}]`).hidden=document.querySelector(`[data-x=${id}]`).hidden=!ok;const b=document.querySelector(`[data-r=${id}]`);if(cur!==id)b.textContent=ok?'Refaire':'Enregistrer';if(ok)f.push(id+'.'+ext(await VOIX.get(id)))}
- $('n').textContent=`${f.length} message${f.length>1?'s':''} sur ${IDS.length} enregistré${f.length>1?'s':''}`;$('code').value='window.AUDIO_WO = '+JSON.stringify(f)+';';$('tout').disabled=!f.length}
+ const f=[];let h=0;for(const id of IDS){const ok=k.includes(id),ia=k.includes(IA.cle(id));document.querySelector(`[data-l=${id}]`).hidden=!ok&&!ia;document.querySelector(`[data-x=${id}]`).hidden=!ok;const b=document.querySelector(`[data-r=${id}]`);if(cur!==id)b.textContent=ok?'Refaire':'Enregistrer';if(ok)h++;if(ok||ia)f.push(id+'.'+ext(await sonDe(id)))}
+ $('n').textContent=`${f.length} voix sur ${IDS.length} prête${f.length>1?'s':''}${h?`, dont ${h} enregistrée${h>1?'s':''} par une personne`:''}`;$('code').value='window.AUDIO_WO = '+JSON.stringify(f)+';';$('tout').disabled=!f.length}
+const sonDe=async id=>await VOIX.get(id)||await IA.prete(id);
+async function prepare(){const b=$('prep');b.disabled=true;let ko=0;$('err').textContent='';for(const [i,id] of IDS.entries()){$('av').textContent=`Voix ${i+1} sur ${IDS.length}…`;try{if(!await sonDe(id))await IA.son(id)}catch{if(++ko>2)break}await maj()}b.disabled=false;$('av').textContent=ko?'':'Toutes les voix sont prêtes sur cet appareil.';if(ko)$('err').textContent='Certaines voix manquent. Le service gratuit est peut-être occupé : réessayez dans quelques minutes.'}
 async function dem(id,b){$('err').textContent='';try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const m=new MediaRecorder(s),p=[];m.ondataavailable=e=>p.push(e.data);m.onstop=async()=>{s.getTracks().forEach(t=>t.stop());await VOIX.put(id,new Blob(p,{type:m.mimeType}));cur=rec=null;b.classList.remove('on');maj()};m.start();rec=m;cur=id;b.classList.add('on');b.textContent='Arrêter'}catch{$('err').textContent='Le micro n’est pas accessible. Autorisez-le dans le navigateur, ou choisissez un fichier audio.'}}
 document.addEventListener('click',async e=>{const d=e.target.dataset;if(d.r){if(rec){const même=cur===d.r;rec.stop();if(même)return;return}dem(d.r,e.target)}
- if(d.l){son?.pause();son=new Audio(URL.createObjectURL(await VOIX.get(d.l)));son.play()}if(d.x){await VOIX.del(d.x);maj()}
- if(e.target.id==='tout')for(const id of IDS){const b=await VOIX.get(id);if(!b)continue;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=id+'.'+ext(b);a.click();await new Promise(r=>setTimeout(r,350))}});
+ if(e.target.id==='prep')prepare();
+ if(d.l){son?.pause();son=new Audio(URL.createObjectURL(await sonDe(d.l)));son.play()}if(d.x){await VOIX.del(d.x);maj()}
+ if(e.target.id==='tout')for(const id of IDS){const b=await sonDe(id);if(!b)continue;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=id+'.'+ext(b);a.click();await new Promise(r=>setTimeout(r,350))}});
 document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(f&&e.target.dataset.f){await VOIX.put(e.target.dataset.f,f);maj()}});
 maj();
 }

@@ -79,3 +79,4 @@ dl div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border
 .collecte{height:16px;border-radius:9px;background:var(--mp);overflow:hidden}.collecte i{display:block;height:100%;background:var(--m);border-radius:9px}
 .vign{display:grid;place-items:center;background:var(--vp);color:var(--v);min-height:110px}.vign .i{width:54px;height:54px}.vign.big{border-radius:16px;min-height:170px}.vign.big .i{width:90px;height:90px}
 .regles{list-style:decimal;padding-left:22px;display:grid;gap:6px}.liens{display:flex;flex-wrap:wrap;gap:4px 22px;justify-content:center}textarea.ch{height:auto;font:inherit;padding-block:12px;line-height:1.4;resize:vertical}
+.qr svg{width:min(100%,220px);justify-self:center;border-radius:12px}

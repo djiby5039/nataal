@@ -166,8 +166,13 @@ const VOIX = {
 const IA = {
   base: "https://abdazizsall-wolof-pocket-tts-demo.hf.space/gradio_api", voix: "Voice 1 (galsenai, female)", encours: {},
   texte: id => GUIDES[id].wo[1].replace(/Oignon/g, "Oñoŋ").replace(/e-?mail/gi, "imeel").replace(/[«»]/g, "").replace(/\s+/g, " ").replace(/ ([.,:!?])/g, "$1").trim(),
-  cle(id) { let h = 0; for (const c of this.voix + this.texte(id)) h = (h * 31 + c.codePointAt(0)) | 0; return "ia:" + id + ":" + (h >>> 0); },
-  async prete(id) { try { return await VOIX.get(this.cle(id)); } catch { return null; } },
+  empreinte(id) { let h = 0; for (const c of this.voix + this.texte(id)) h = (h * 31 + c.codePointAt(0)) | 0; return h >>> 0; },
+  cle(id) { return "ia:" + id + ":" + this.empreinte(id); },
+  /* voix déjà rangées dans le dépôt (dossier audio/wo) : chargées d'avance, elles partent tout de suite */
+  dossier: "audio/wo/", memoire: {},
+  nom(id) { const n = id + "." + this.empreinte(id) + ".mp3"; return (globalThis.AUDIO_WO || []).includes(n) ? n : null; },
+  charge(id) { const n = this.nom(id); if (!n) return Promise.resolve(null); return this.memoire[id] ||= fetch(this.dossier + n).then(r => { if (!r.ok) throw new Error("son " + r.status); return r.blob(); }).catch(() => { delete this.memoire[id]; return null; }); },
+  async prete(id) { const f = await this.charge(id); if (f) return f; try { return await VOIX.get(this.cle(id)); } catch { return null; } },
   async creer(id) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000), o = { signal: stop.signal };
     try {

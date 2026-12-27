@@ -104,6 +104,10 @@ const GUIDES = {
   verifies: {
     fr: ["Touchez un lot vérifié pour le réserver.", "Voici les lots vérifiés sur place. Touchez un lot pour voir ses détails et le réserver."],
     wo: ["Bësal soble su ñu saytu ngir jël ko.", "Lii mooy soble yi ñu saytu ba noppi. Bësal benn ngir gis leeralam te jël ko."]
+  },
+  paiement: {
+    fr: ["Choisissez votre service et vérifiez le montant.", "Vous allez payer par mobile money. Vérifiez le montant, choisissez votre service, puis validez sur votre téléphone. Ne donnez jamais votre code secret."],
+    wo: ["Tànnal fi ngay faye te xool xaalis bi.", "Dangay fay ci sa telefon. Xoolal bu baax ñaata nga wara fay, tànnal fi ngay faye, ba noppi dëggal ko ci sa telefon. Bul jox kenn sa kod."]
   }
 };
 
@@ -121,13 +125,23 @@ const WO = {
   "Demande envoyée": "Yónnee nañu ko", "Demande acceptée": "Nangu nañu ko", "Dépôt confirmé": "Denc nañu ko", "Demande refusée": "Bañ nañu ko", "Retiré": "Génne nañu ko",
   "Se déconnecter": "Génn", "Modifier": "Soppi", "Enregistrer": "Dugal", "Gérer les stocks": "Saytu màggasin bi", "Traiter les demandes": "Tontu laaj yi", "Suivre les transactions": "Topp liggéey bi", "Mon magasin": "Sama màggasin", "Magasin": "Màggasin", "Stock": "Stock",
   "Sacs stockés": "Saaku yi fi nekk", "Demandes en attente": "Laaj yiy xaar", "Accepter": "Nangu", "Refuser": "Bañ", "Confirmer le dépôt": "Dëggal denc bi", "Confirmer le retrait": "Dëggal génne bi", "Dépôts": "Yi dugg", "Retraits": "Yi génn",
-  "Opération réussie !": "Baax na, sotti na !", "Retour à l’accueil": "Dellu ci kër gi", "Merci d’utiliser Naatal Oignon.": "Jërëjëf ci jëfandikoo Naatal Oignon.", "Lots à vérifier": "Soble yi ñu wara saytu", "Lots vérifiés": "Soble yi ñu saytu", "Réserver le lot": "Jël soble si"
+  "Opération réussie !": "Baax na, sotti na !", "Retour à l’accueil": "Dellu ci kër gi", "Merci d’utiliser Naatal Oignon.": "Jërëjëf ci jëfandikoo Naatal Oignon.", "Lots à vérifier": "Soble yi ñu wara saytu", "Lots vérifiés": "Soble yi ñu saytu", "Réserver le lot": "Jël soble si",
+  "Payer par mobile money": "Fay ci telefon", "Payer le stockage": "Fay denc bi", "Payer la commission": "Fay komisioŋ bi", "Payer": "Fay", "Payé": "Fay nañu ko", "Reçu": "Resi", "Montant": "Xaalis bi", "Payé à": "Ki ñuy fay", "Choisissez votre service": "Tànnal fi ngay faye", "Numéro du compte": "Nimero kont bi", "Validez sur votre téléphone": "Dëggal ko ci sa telefon", "Mes paiements": "Samay fay", "Voir le reçu": "Xool resi bi", "Réessayer": "Jéemaat", "Annuler": "Bàyyi ko"
 };
 
 /* Enregistrements de la voix wolof, gardés dans ce navigateur (voir la page « voix »). */
 const VOIX = {
   open: () => new Promise((ok, ko) => { const r = indexedDB.open("naatal-voix", 1); r.onupgradeneeded = () => r.result.createObjectStore("sons"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }),
   async run(mode, fn) { const db = await this.open(); return new Promise((ok, ko) => { const q = fn(db.transaction("sons", mode).objectStore("sons")); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }); },
+  /* un enregistrement sans voix (micro coupé, bouton relâché trop vite) ne doit pas remplacer la voix de synthèse */
+  async vide(b) {
+    let c; try {
+      c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000);
+      const s = (await c.decodeAudioData(await b.arrayBuffer())).getChannelData(0); let fort = 0;
+      for (let i = 0; i + 320 <= s.length; i += 320) { let e = 0; for (let j = i; j < i + 320; j++) e += s[j] * s[j]; if (Math.sqrt(e / 320) > 0.0056) fort++; }
+      return fort < 20;
+    } catch { return false; }
+  },
   get(id) { return this.run("readonly", s => s.get(id)); }, put(id, b) { return this.run("readwrite", s => s.put(b, id)); }, del(id) { return this.run("readwrite", s => s.delete(id)); }, keys() { return this.run("readonly", s => s.getAllKeys()); }
 };
 

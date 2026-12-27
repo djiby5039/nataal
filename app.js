@@ -1,19 +1,26 @@
 /* Voix, affichage et actions */
 /* ---------- voix ---------- */
 let son=null,tour=0;
-const stop=()=>{tour++;try{speechSynthesis.cancel()}catch{}if(son){son.pause();son=null}$('.guide')?.classList.remove('parle')};
+const stop=()=>{tour++;apres=null;try{speechSynthesis.cancel()}catch{}if(son){son.pause();son=null}$('.guide')?.classList.remove('parle')};
 /* un seul lecteur, débloqué au premier toucher : les téléphones refusent sinon un son lancé après un chargement */
 const lecteur=new Audio();let pret=false;
 const silence=()=>{const v=new DataView(new ArrayBuffer(844)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));t(0,'RIFF');v.setUint32(4,836,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,800,true);return URL.createObjectURL(new Blob([v],{type:'audio/wav'}))};
-addEventListener('click',()=>{if(pret||window.passif)return;pret=true;if(!son){lecteur.src=silence();lecteur.play().catch(()=>{pret=false})}},true);
-const joue=u=>new Promise((ok,ko)=>{const a=lecteur;son=a;a.onended=()=>$('.guide')?.classList.remove('parle');a.onerror=ko;a.src=u;a.play().then(ok,ko)});
-async function parle(id){stop();const g=GUIDES[id],t=tour;if(!g||!S.voix||window.passif||window.muet)return;const wo=S.lang==='wo',note=$('#gnote');
- if(wo){try{const b=await VOIX.get(id);if(t!==tour)return;if(b&&!await VOIX.vide(b)){if(t!==tour)return;$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b));return}}catch{}
-  for(const x of window.AUDIO_WO||[]){if(x.split('.')[0]!==id)continue;try{$('.guide')?.classList.add('parle');await joue('audio/wo/'+x);return}catch{}}
-  if(t!==tour)return;$('.guide')?.classList.remove('parle');const dit2=x=>{const n=$('#gnote');if(n&&t===tour)n.textContent=x};
-  try{if(!await IA.prete(id))dit2('La voix se prépare…');const b=await IA.son(id);if(t!==tour)return;dit2('');$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b))}
-  catch(e){if(t===tour){$('.guide')?.classList.remove('parle');dit2(e?.name==='NotAllowedError'?'Touchez le haut-parleur pour écouter.':'Voix indisponible. Vérifiez la connexion.')}}return}
- try{const u=new SpeechSynthesisUtterance(g.fr[1]);u.lang='fr-FR';u.rate=.95;const v=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));if(v[0])u.voice=v.find(x=>/google|natural|amelie|audrey|denise/i.test(x.name))||v[0];u.onstart=()=>$('.guide')?.classList.add('parle');u.onend=()=>$('.guide')?.classList.remove('parle');speechSynthesis.speak(u)}catch{}}
+/* le navigateur refuse souvent un son avant le premier toucher : on garde alors le message, et il part dès ce toucher */
+let attend=null;
+const debloque=()=>{if(!pret&&!window.passif){pret=true;if(!son){lecteur.src=silence();lecteur.play().catch(()=>{pret=false})}try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}};
+const bloque=id=>{attend=id;if(vue==='accueil'&&window===window.parent&&!$('#lever')){const b=document.createElement('button');b.id='lever';b.innerHTML=`<img src="${LOGO}" alt="Naatal Oignon"><span class="rond">${ic('vol')}</span><b>Tàmbali</b><span>Commencer</span>`;document.body.append(b);b.focus()}else{const n=$('#gnote');if(n)n.textContent='Touchez l’écran pour écouter.'}};
+addEventListener('click',e=>{debloque();$('#lever')?.remove();const id=attend;attend=null;if(id&&!e.target.closest('[data-a],[data-role],a'))parle(id)},true);
+let apres=null;
+const joue=u=>new Promise((ok,ko)=>{const a=lecteur;son=a;a.onended=()=>{$('.guide')?.classList.remove('parle');apres?.()};a.onerror=ko;a.src=u;a.play().then(ok,ko)});
+const francais=(id,t)=>{try{const u=new SpeechSynthesisUtterance(GUIDES[id].fr[1]);u.lang='fr-FR';u.rate=.95;const v=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));if(v[0])u.voice=v.find(x=>/google|natural|amelie|audrey|denise/i.test(x.name))||v[0];u.onstart=()=>$('.guide')?.classList.add('parle');u.onend=()=>$('.guide')?.classList.remove('parle');u.onerror=e=>{if(e.error==='not-allowed'&&t===tour)bloque(id)};speechSynthesis.speak(u)}catch{}};
+/* à l'accueil, la langue n'est pas encore choisie : le message passe en wolof, puis en français */
+async function parle(id){stop();const t=tour;attend=null;if(!GUIDES[id]||!S.voix||window.passif||window.muet)return;const deux=id==='accueil',note=x=>{const n=$('#gnote');if(n&&t===tour)n.textContent=x};
+ if(S.lang!=='wo'&&!deux)return francais(id,t);
+ try{let b=await VOIX.get(id).catch(()=>null);if(b&&await VOIX.vide(b))b=null;b||=await IA.prete(id);if(!b){if(t===tour)note('La voix se prépare…');b=await IA.son(id)}if(t!==tour)return;note('');$('.guide')?.classList.add('parle');if(deux)apres=()=>{if(t===tour)francais(id,t)};await joue(URL.createObjectURL(b))}
+ catch(e){if(t!==tour)return;$('.guide')?.classList.remove('parle');if(e?.name==='NotAllowedError')bloque(id);else if(deux)francais(id,t);else note('Voix indisponible. Vérifiez la connexion.')}}
+/* toutes les voix sont chargées d'avance, les premières d'abord */
+const avance=async()=>{if(window.passif||window.muet)return;for(const id of['accueil','profils','bienvenue','connexion',...Object.keys(GUIDES)])await IA.charge(id)};
+try{speechSynthesis.getVoices()}catch{}
 
 /* ---------- affichage ---------- */
 const OWN={marche:'prod',mesprojets:'prod',nouveauprojet:'prod',payerdon:'soutien',payerlot:'achat',payerstock:'prod',payercom:'gerant',controle:'agent',depot:'gerant',retrait:'gerant',transaction:'gerant',transactions:'gerant',bienvenue:'gerant','connexion-magasin':'gerant','inscription-magasin':'gerant',connexion:'prod',inscription:'prod',publier:'prod',stockage:'prod'};for(const r in NAV)NAV[r].forEach(n=>OWN[n[0]]=r);
@@ -69,4 +76,4 @@ addEventListener('hashchange',()=>draw());
 /* page de présentation : deux écrans ouverts en même temps partagent les mêmes données */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const x=lire();if(!x)return;if(window.miroir)S=x;else for(const k of['lots','mags','dem','tx','prof','lang','nl','nd','nt','nm','np','pays','proj','npr','prods','cmd','ncm'])S[k]=x[k];draw(true)});
 addEventListener('pagehide',stop);
-S=lire()||graine();draw();
+S=lire()||graine();draw();avance();

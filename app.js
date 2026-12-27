@@ -8,7 +8,7 @@ const silence=()=>{const v=new DataView(new ArrayBuffer(844)),t=(o,s)=>[...s].fo
 addEventListener('click',()=>{if(pret||window.passif)return;pret=true;if(!son){lecteur.src=silence();lecteur.play().catch(()=>{pret=false})}},true);
 const joue=u=>new Promise((ok,ko)=>{const a=lecteur;son=a;a.onended=()=>$('.guide')?.classList.remove('parle');a.onerror=ko;a.src=u;a.play().then(ok,ko)});
 async function parle(id){stop();const g=GUIDES[id],t=tour;if(!g||!S.voix||window.passif||window.muet)return;const wo=S.lang==='wo',note=$('#gnote');
- if(wo){try{const b=await VOIX.get(id);if(t!==tour)return;if(b){$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b));return}}catch{}
+ if(wo){try{const b=await VOIX.get(id);if(t!==tour)return;if(b&&!await VOIX.vide(b)){if(t!==tour)return;$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b));return}}catch{}
   for(const x of window.AUDIO_WO||[]){if(x.split('.')[0]!==id)continue;try{$('.guide')?.classList.add('parle');await joue('audio/wo/'+x);return}catch{}}
   if(t!==tour)return;$('.guide')?.classList.remove('parle');const dit2=x=>{const n=$('#gnote');if(n&&t===tour)n.textContent=x};
   try{if(!await IA.prete(id))dit2('La voix se prépare…');const b=await IA.son(id);if(t!==tour)return;dit2('');$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b))}
@@ -16,8 +16,8 @@ async function parle(id){stop();const g=GUIDES[id],t=tour;if(!g||!S.voix||window
  try{const u=new SpeechSynthesisUtterance(g.fr[1]);u.lang='fr-FR';u.rate=.95;const v=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));if(v[0])u.voice=v.find(x=>/google|natural|amelie|audrey|denise/i.test(x.name))||v[0];u.onstart=()=>$('.guide')?.classList.add('parle');u.onend=()=>$('.guide')?.classList.remove('parle');speechSynthesis.speak(u)}catch{}}
 
 /* ---------- affichage ---------- */
-const OWN={controle:'agent',depot:'gerant',retrait:'gerant',transaction:'gerant',transactions:'gerant',bienvenue:'gerant','connexion-magasin':'gerant','inscription-magasin':'gerant',connexion:'prod',inscription:'prod',publier:'prod',stockage:'prod'};for(const r in NAV)NAV[r].forEach(n=>OWN[n[0]]=r);
-const PAR={lot:1,controle:1,stockage:1,demande:1,depot:1,retrait:1,transaction:1},SANS=['accueil','profils','connexion','inscription','bienvenue','connexion-magasin','inscription-magasin','filiere'],CUR={publier:'espace',stockage:'magasins',demande:'operations',depot:'demandes',retrait:'demandes',transactions:'tableau',transaction:'tableau',controle:'visites'};
+const OWN={payerlot:'achat',payerstock:'prod',payercom:'gerant',controle:'agent',depot:'gerant',retrait:'gerant',transaction:'gerant',transactions:'gerant',bienvenue:'gerant','connexion-magasin':'gerant','inscription-magasin':'gerant',connexion:'prod',inscription:'prod',publier:'prod',stockage:'prod'};for(const r in NAV)NAV[r].forEach(n=>OWN[n[0]]=r);
+const PAR={lot:1,controle:1,stockage:1,demande:1,depot:1,retrait:1,transaction:1,payerlot:1,payerstock:1,payercom:1,recu:1},SANS=['accueil','profils','connexion','inscription','bienvenue','connexion-magasin','inscription-magasin','filiere'],CUR={publier:'espace',stockage:'magasins',demande:'operations',depot:'demandes',retrait:'demandes',transactions:'tableau',transaction:'tableau',controle:'visites',payerlot:'reservations',payerstock:'operations',payercom:'tableau'};
 let last='',vue='accueil';
 function draw(calme){
  const h=location.hash.slice(1)||'accueil',m=h.match(/^([a-z]+)-(\d+)$/),v=m&&PAR[m[1]]?m[1]:V[h]&&h!=='rien'&&!PAR[h]?h:'accueil';vue=v;
@@ -59,6 +59,7 @@ const A={
  refaire(b){change(lot(b.id),{st:'declare',bad:[],photo:null,h:[['declare',Date.now()]]});draw();dire('Nouvelle vérification demandée.')},
  reserver(b){const l=lot(b.id);change(l,{st:'reserve',buyer:ACH,h:[...l.h,['reserve',Date.now()]]});draw();dire('Lot réservé. Confirmez l’enlèvement quand vous récupérez les sacs.')},annuler(b){const l=lot(b.id);change(l,{st:'certifie',buyer:null,h:l.h.filter(h=>h[0]!=='reserve')});draw();dire('Réservation annulée.')},vendre(b){const l=lot(b.id);change(l,{st:'vendu',pay:S.pay,h:[...l.h,['vendu',Date.now()]]});draw();dire('Vente enregistrée, paiement simulé.')},noter(b){change(lot(b.id),{note:+b.v});draw();dire('Merci pour votre note.')}
 };
+Object.assign(A,PAY);
 const pw=()=>{const a=$('#p1').value,b=$('#p2').value;return a.length<4?'Choisissez un mot de passe d’au moins 4 caractères.':a!==b?'Les deux mots de passe sont différents.':''};
 document.addEventListener('click',e=>{const r=e.target.closest('[data-role]');if(r)S.role=r.dataset.role;const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset)});
 document.addEventListener('input',e=>{const p=e.target.dataset.d;if(!p)return;const[a,k]=p.split('.');D(a)[k]=e.target.value;if(a==='stk'&&$('#cout'))$('#cout').textContent=fc((+S.dr.stk.sacs||0)*mag(S.dr.stk.m).prix);garder()});
@@ -66,6 +67,6 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='role'&&t.valu
  if(t.dataset.f&&t.files[0]){const k=t.dataset.f,u=URL.createObjectURL(t.files[0]),i=new Image();i.onload=()=>{const z=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*z;c.height=i.height*z;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const x=c.toDataURL('image/jpeg',.72);if(k.startsWith('chk'))S.chk[k.slice(3)].photo=x;else D(k).photo=x;URL.revokeObjectURL(u);draw()};i.onerror=()=>dire('Cette image ne peut pas être lue. Choisissez un fichier JPG ou PNG.');i.src=u}});
 addEventListener('hashchange',()=>draw());
 /* page de présentation : deux écrans ouverts en même temps partagent les mêmes données */
-addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const x=lire();if(!x)return;if(window.miroir)S=x;else for(const k of['lots','mags','dem','tx','prof','lang','nl','nd','nt','nm'])S[k]=x[k];draw(true)});
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const x=lire();if(!x)return;if(window.miroir)S=x;else for(const k of['lots','mags','dem','tx','prof','lang','nl','nd','nt','nm','np','pays'])S[k]=x[k];draw(true)});
 addEventListener('pagehide',stop);
 S=lire()||graine();draw();

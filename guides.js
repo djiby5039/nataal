@@ -108,6 +108,22 @@ const GUIDES = {
   paiement: {
     fr: ["Choisissez votre service et vérifiez le montant.", "Vous allez payer par mobile money. Vérifiez le montant, choisissez votre service, puis validez sur votre téléphone. Ne donnez jamais votre code secret."],
     wo: ["Tànnal fi ngay faye te xool xaalis bi.", "Dangay fay ci sa telefon. Xoolal bu baax ñaata nga wara fay, tànnal fi ngay faye, ba noppi dëggal ko ci sa telefon. Bul jox kenn sa kod."]
+  },
+  marche: {
+    fr: ["Achetez vos semences et votre matériel.", "Bienvenue au marché. Vous pouvez acheter des semences, des sacs et du matériel. Touchez un article, choisissez la quantité, puis payez avec votre téléphone."],
+    wo: ["Jëndal say jiwu ak say jumtukaay.", "Dalal ak jàmm ci marse bi. Mën nga fi jënd jiwu, saaku ak jumtukaay. Bësal li la neex, tànnal ñaata nga bëgg, ba noppi fay ci sa telefon."]
+  },
+  projets: {
+    fr: ["Touchez un projet pour le soutenir.", "Voici les projets des producteurs. Touchez un projet pour le découvrir, puis choisissez combien vous voulez donner."],
+    wo: ["Bësal benn naal ngir jàppale ko.", "Lii mooy naali baykat yi. Bësal benn ngir xam ko, ba noppi tànnal ñaata nga bëgga joxe."]
+  },
+  projet: {
+    fr: ["Regardez le projet et son objectif.", "Voici le projet, l’argent déjà réuni et le montant qui manque. Le producteur reçoit l’argent quand l’objectif est atteint."],
+    wo: ["Xoolal naal bi ak xaalis bi mu soxla.", "Lii mooy naal bi, xaalis bi ñu dajale ak li ci des. Su xaalis bi matee, baykat bi dina ko jot."]
+  },
+  nouveauprojet: {
+    fr: ["Présentez votre projet.", "Vous pouvez demander de l’aide pour votre projet. Expliquez votre besoin et indiquez le montant. Un vérificateur le contrôle avant la publication."],
+    wo: ["Waxal sa naal.", "Mën nga ñaan ndimbal ngir sa naal. Leeralal li nga soxla te bind ñaata xaalis la. Saytukat bi dina ko xool bala ñu koy siiwal."]
   }
 };
 
@@ -125,7 +141,7 @@ const WO = {
   "Demande envoyée": "Yónnee nañu ko", "Demande acceptée": "Nangu nañu ko", "Dépôt confirmé": "Denc nañu ko", "Demande refusée": "Bañ nañu ko", "Retiré": "Génne nañu ko",
   "Se déconnecter": "Génn", "Modifier": "Soppi", "Enregistrer": "Dugal", "Gérer les stocks": "Saytu màggasin bi", "Traiter les demandes": "Tontu laaj yi", "Suivre les transactions": "Topp liggéey bi", "Mon magasin": "Sama màggasin", "Magasin": "Màggasin", "Stock": "Stock",
   "Sacs stockés": "Saaku yi fi nekk", "Demandes en attente": "Laaj yiy xaar", "Accepter": "Nangu", "Refuser": "Bañ", "Confirmer le dépôt": "Dëggal denc bi", "Confirmer le retrait": "Dëggal génne bi", "Dépôts": "Yi dugg", "Retraits": "Yi génn",
-  "Opération réussie !": "Baax na, sotti na !", "Retour à l’accueil": "Dellu ci kër gi", "Merci d’utiliser Naatal Oignon.": "Jërëjëf ci jëfandikoo Naatal Oignon.", "Lots à vérifier": "Soble yi ñu wara saytu", "Lots vérifiés": "Soble yi ñu saytu", "Réserver le lot": "Jël soble si",
+  "Opération réussie !": "Baax na, sotti na !", "Retour à l’accueil": "Dellu ci kër gi", "Merci d’utiliser Naatal Oignon.": "Jërëjëf ci jëfandikoo Naatal Oignon.", "Lots à vérifier": "Soble yi ñu wara saytu", "Lots vérifiés": "Soble yi ñu saytu", "Réserver le lot": "Jël soble si", "Marché": "Marse", "Oignons vérifiés": "Soble yi ñu saytu", "Semences et matériel": "Jiwu ak jumtukaay", "Chercher": "Wut", "Mes commandes": "Samay komànd", "Commander": "Jënd", "Quantité": "Ñaata", "Contributeur": "Jàppalekat", "Je soutiens un projet agricole": "Damay jàppale naalu mbay", "Projets": "Naal yi", "Projets à soutenir": "Naal yi ngay jàppale", "Mes soutiens": "Samay ndimbal", "Financer mon projet": "Ndimbal ngir sama naal", "Proposer un projet": "Waxal sa naal", "Envoyer mon projet": "Yónnee sama naal", "Soutenir ce projet": "Jàppale naal bii", "Soutenir": "Jàppale", "Voir le projet": "Xool naal bi", "Recevoir l’argent": "Jot xaalis bi", "Projet ouvert": "Naal bu ubbeeku", "Objectif atteint": "Xaalis bi mat na", "Argent versé": "Jox nañu xaalis bi", "Titre du projet": "Turu naal bi", "À quoi servira l’argent ?": "Lan ngay def ak xaalis bi ?", "Montant recherché (FCFA)": "Xaalis bi nga soxla (FCFA)", "Projets à vérifier": "Naal yi ñu wara saytu",
   "Payer par mobile money": "Fay ci telefon", "Payer le stockage": "Fay denc bi", "Payer la commission": "Fay komisioŋ bi", "Payer": "Fay", "Payé": "Fay nañu ko", "Reçu": "Resi", "Montant": "Xaalis bi", "Payé à": "Ki ñuy fay", "Choisissez votre service": "Tànnal fi ngay faye", "Numéro du compte": "Nimero kont bi", "Validez sur votre téléphone": "Dëggal ko ci sa telefon", "Mes paiements": "Samay fay", "Voir le reçu": "Xool resi bi", "Réessayer": "Jéemaat", "Annuler": "Bàyyi ko"
 };
 

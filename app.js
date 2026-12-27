@@ -2,11 +2,17 @@
 /* ---------- voix ---------- */
 let son=null,tour=0;
 const stop=()=>{tour++;try{speechSynthesis.cancel()}catch{}if(son){son.pause();son=null}$('.guide')?.classList.remove('parle')};
-const joue=u=>new Promise((ok,ko)=>{const a=new Audio(u);son=a;a.onended=()=>$('.guide')?.classList.remove('parle');a.onerror=ko;a.play().then(ok,ko)});
+/* un seul lecteur, débloqué au premier toucher : les téléphones refusent sinon un son lancé après un chargement */
+const lecteur=new Audio();let pret=false;
+const silence=()=>{const v=new DataView(new ArrayBuffer(844)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));t(0,'RIFF');v.setUint32(4,836,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,800,true);return URL.createObjectURL(new Blob([v],{type:'audio/wav'}))};
+addEventListener('click',()=>{if(pret||window.passif)return;pret=true;if(!son){lecteur.src=silence();lecteur.play().catch(()=>{pret=false})}},true);
+const joue=u=>new Promise((ok,ko)=>{const a=lecteur;son=a;a.onended=()=>$('.guide')?.classList.remove('parle');a.onerror=ko;a.src=u;a.play().then(ok,ko)});
 async function parle(id){stop();const g=GUIDES[id],t=tour;if(!g||!S.voix||window.passif||window.muet)return;const wo=S.lang==='wo',note=$('#gnote');
  if(wo){try{const b=await VOIX.get(id);if(t!==tour)return;if(b){$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b));return}}catch{}
   for(const x of window.AUDIO_WO||[]){if(x.split('.')[0]!==id)continue;try{$('.guide')?.classList.add('parle');await joue('audio/wo/'+x);return}catch{}}
-  if(t===tour){$('.guide')?.classList.remove('parle');if(note)note.textContent='Voix wolof à enregistrer'}return}
+  if(t!==tour)return;$('.guide')?.classList.remove('parle');const dit2=x=>{const n=$('#gnote');if(n&&t===tour)n.textContent=x};
+  try{if(!await IA.prete(id))dit2('La voix se prépare…');const b=await IA.son(id);if(t!==tour)return;dit2('');$('.guide')?.classList.add('parle');await joue(URL.createObjectURL(b))}
+  catch(e){if(t===tour){$('.guide')?.classList.remove('parle');dit2(e?.name==='NotAllowedError'?'Touchez le haut-parleur pour écouter.':'Voix indisponible. Vérifiez la connexion.')}}return}
  try{const u=new SpeechSynthesisUtterance(g.fr[1]);u.lang='fr-FR';u.rate=.95;const v=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));if(v[0])u.voice=v.find(x=>/google|natural|amelie|audrey|denise/i.test(x.name))||v[0];u.onstart=()=>$('.guide')?.classList.add('parle');u.onend=()=>$('.guide')?.classList.remove('parle');speechSynthesis.speak(u)}catch{}}
 
 /* ---------- affichage ---------- */

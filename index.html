@@ -112,7 +112,7 @@ L(27,'Cheikh Gueye',SITES[0],40,'Petit',250,'refuse',9,{bad:['pourri','germ']})]
 const newDraft=()=>({sacs:50,site:SITES[0],cal:'Moyen',prix:320,rec:iso(Date.now()-2*DAY)});
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let S;const KEY='nataal-demo-1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const save=()=>{if(window.passif)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.v===1)return x}catch{}return null};
 
 const day=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),num=id=>'#'+String(id).padStart(3,'0');
@@ -162,14 +162,14 @@ const foot=()=>`<p class="foot">Démonstration : personnes, lots et prix fictifs
 
 const OWNER={};for(const r in NAV)NAV[r].forEach(n=>OWNER[n[0]]=r);OWNER.controle='agent';
 let last='';
-function draw(){
+function draw(quiet){
  const h=location.hash.slice(1)||'accueil',m=h.match(/^(lot|controle)-(\d+)$/),v=m?m[1]:V[h]&&!['lot','controle','none'].includes(h)?h:'accueil';
  if(OWNER[v]&&S.role!==OWNER[v])S.role=OWNER[v];if(v==='lot'&&!S.role)S.role='achat';
  const home=v==='accueil',cur=v==='controle'?'visites':v==='lot'?START[S.role]:v,fid=document.activeElement?.id,w=waiting();
  app.className=home?'':'in';
  app.innerHTML=`<header class="top"><a class="logo" href="#accueil" aria-label="NATAAL, accueil"><svg aria-hidden="true"><use href="#onion"/></svg>NATAAL</a>${home?'<span style="margin-left:auto"></span>':`<select id="role" aria-label="Changer de profil">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${k===S.role?'selected':''}>${t}</option>`).join('')}</select>`}<button class="net ${S.on?'':'off'}" id="net" data-a="net" aria-pressed="${!S.on}" title="Simuler une coupure de réseau"><i></i>${S.on?'En ligne':'Hors ligne'}</button></header>${home?'':`<nav aria-label="Menu">${NAV[S.role].map(n=>`<a href="#${n[0]}" ${n[0]===cur?'aria-current="page"':''}>${ico(n[2])}${n[1]}</a>`).join('')}</nav>`}<main class="${home?'home':''}" tabindex="-1">${home?'':S.on?'':`<div class="offbar"><b>Vous êtes hors ligne.</b> ${w?`${w} modification${w>1?'s':''} sur ce téléphone, envoyée${w>1?'s':''} au retour du réseau.`:'Vous pouvez continuer à déclarer et à contrôler des lots.'}</div>`}${m?V[v](m[2]):V[v]()}${home?'':foot()}</main>`;
  if(last!==h){scrollTo(0,0);last=h}else if(fid)document.getElementById(fid)?.focus({preventScroll:true});
- save();
+ if(!quiet)save();
 }
 let tt;
 const say=(t,b,fn)=>{clearTimeout(tt);toast.className='on';toast.innerHTML=`<div>${t}</div><div class="row">${b?`<button id="tgo">${b}</button>`:''}<button class="x" id="tx">Fermer</button></div>`;$('#tx').onclick=hush;if(b)$('#tgo').onclick=()=>{hush();fn()};tt=setTimeout(hush,b?15000:5000)},hush=()=>toast.className='';
@@ -195,7 +195,9 @@ const A={
 document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))hush();const r=e.target.closest('[data-role]');if(r)S.role=r.dataset.role;const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset)});
 document.addEventListener('input',e=>{const k=e.target.dataset.d;if(k){S.draft[k]=e.target.value;save()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='role'){hush();go(START[t.value],t.value)}if(t.id==='file'&&t.files[0]){const u=URL.createObjectURL(t.files[0]),i=new Image(),id=t.dataset.id;i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);S.chk[id].photo=c.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);draw()};i.onerror=()=>say('Cette image ne peut pas être lue. Choisissez un fichier JPG ou PNG.');i.src=u}});
-addEventListener('hashchange',draw);
+addEventListener('hashchange',()=>draw());
+// Page de présentation : deux écrans ouverts en même temps partagent les mêmes lots.
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const x=load();if(!x)return;if(window.miroir)S=x;else{S.lots=x.lots;S.next=x.next}draw(true)});
 S=load()||seed();draw();
 }
 </script>
